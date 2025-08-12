@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sword of Manga — Ultimate</title>
+<style>
+  :root{
+    --accent: #222222;
+    --bg: #ffffff;
+    --panel: #f6f6f6;
+    --text: #000000;
+    --muted: rgba(0,0,0,0.55);
+    --card-bg: rgba(0,0,0,0.03);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background:var(--bg); color:var(--text);
+    -webkit-font-smoothing:antialiased; transition: background .25s, color .25s;
+  }
+
+  header{
+    position:sticky; top:0; z-index:80; display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:10px 14px; background:linear-gradient(180deg, rgba(0,0,0,0.03), transparent);
+    backdrop-filter: blur(3px);
+  }
+  header h1{ margin:0; font-size:20px; text-align:center; flex:1; font-weight:800; color:var(--text); }
+
+  .left, .right{ display:flex; align-items:center; gap:8px; }
+
+  .icon-btn{ border:0; background:transparent; cursor:pointer; color:var(--text); font-size:20px; padding:8px; border-radius:8px; }
+  .icon-btn:hover{ background: rgba(0,0,0,0.04); }
+
+  input.color-picker{ width:40px; height:40px; border-radius:8px; border:2px solid rgba(0,0,0,0.06); cursor:pointer; }
+
+  nav#sidebar{
+    position:fixed; top:0; left:-320px; width:320px; height:100vh; z-index:90;
+    padding:18px; transition:left .32s, background .24s; box-shadow:8px 0 30px rgba(0,0,0,0.12);
+    overflow:auto; background:var(--accent); color:var(--text);
+  }
+  nav#sidebar.open{ left:0; }
+
+  .logo{ text-align:center; font-weight:900; font-size:18px; margin-bottom:12px; color:var(--text); }
+  .nav-item{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:8px; cursor:pointer; background:transparent; color:var(--text); margin-bottom:8px; border:0; }
+  .nav-item:hover{ background: rgba(255,255,255,0.06); }
+
+  main{ padding:18px; min-height:calc(100vh - 68px); transition:padding .2s; }
+
+  .hero{ background:var(--card-bg); padding:16px; border-radius:12px; display:flex; gap:16px; align-items:center; justify-content:space-between; }
+  .hero h2{ margin:0 0 6px 0; }
+  .hero p{ margin:0; color:var(--muted); }
+
+  .controls{ display:flex; gap:8px; align-items:center; }
+
+  .manga-grid{
+    margin-top:16px; display:grid; gap:14px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+  .card{ background:var(--card-bg); border-radius:10px; padding:8px; cursor:pointer; transition: transform .12s, box-shadow .12s; display:flex; flex-direction:column; gap:8px; }
+  .card:hover{ transform: translateY(-6px); box-shadow:0 8px 26px rgba(0,0,0,0.08); }
+  .card img{ width:100%; height:220px; object-fit:cover; border-radius:8px; background:#eee; }
+  .meta{ font-size:13px; color:var(--muted); }
+
+  .btn{ padding:9px 12px; border-radius:10px; border:0; cursor:pointer; background:var(--accent); color:var(--text); font-weight:700; }
+  .btn.ghost{ background:transparent; border:1px solid rgba(0,0,0,0.08); color:var(--text); }
+
+  .detail{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px; align-items:start; }
+  .detail img{ width:100%; height:420px; object-fit:cover; border-radius:12px; }
+
+  .center{text-align:center;}
+  .small{ font-size:13px; color:var(--muted); }
+
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal{ background:var(--bg); color:var(--text); padding:18px; border-radius:10px; width:94%; max-width:480px; box-shadow:0 10px 40px rgba(0,0,0,0.25); }
+
+  /* dark mode tweaks via body.dark */
+  body.dark{
+    --bg: #0f1115;
+    --panel: #0b0c0f;
+    --card-bg: rgba(255,255,255,0.03);
+    --muted: rgba(255,255,255,0.7);
+  }
+
+  /* mobile */
+  body.mobile-mode header h1{ font-size:18px; }
+  body.mobile-mode .card img{ height:160px; }
+  body.mobile-mode .detail{ grid-template-columns:1fr; }
+  body.mobile-mode .detail img{ height:320px; }
+  body.mobile-mode .btn{ padding:10px 14px; font-size:15px; }
+
+  @media (max-width:720px){
+    nav#sidebar{ width:260px; left:-260px; }
+    header{ padding:10px; }
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="left">
+    <button id="openSidebar" class="icon-btn" aria-label="فتح القائمة">☰</button>
+    <button id="homeBtn" class="btn">الرئيسية</button>
+  </div>
+
+  <h1 id="siteTitle">Sword of Manga</h1>
+
+  <div class="right">
+    <div id="toggleDark" class="icon-btn" title="تبديل الوضع">🌙</div>
+    <input id="colorPicker" class="color-picker" type="color" title="اختيار لون الثيم" />
+    <button id="resetTheme" class="btn ghost" title="إعادة الثيم الافتراضي">إعادة</button>
+  </div>
+</header>
+
+<nav id="sidebar" aria-hidden="true">
+  <div class="logo" id="sidebarLogo">Sword of Manga</div>
+
+  <button class="nav-item" id="nav-login"><span id="nav-login-text">🔑 تسجيل دخول</span><small id="loginStatus" class="small">(لم تُسجل بعد)</small></button>
+  <button class="nav-item" id="nav-mylist">📂 الخاصة بي <small id="countMy" class="small">(0)</small></button>
+  <button class="nav-item" id="nav-fav">⭐ المفضلة <small id="countFav" class="small">(0)</small></button>
+  <button class="nav-item" id="nav-watched">📜 تم مشاهدتها <small id="countWatched" class="small">(0)</small></button>
+
+  <hr style="opacity:0.06;margin:12px 0;" />
+  <div style="display:flex;flex-direction:column; gap:8px;">
+    <button class="nav-item" id="btnFetchManga">📡 جلب مانجا (MangaDex)</button>
+    <button class="nav-item" id="btnFetchExplain">ℹ️ لماذا قد يفشل الجلب؟</button>
+    <button class="nav-item" id="nav-clear">🗑️ مسح البيانات</button>
+  </div>
+
+  <div style="height:14px"></div>
+  <div class="small">ملاحظة: جلب المانجا من مواقع خارجية قد يحتاج إعداد سيرفر وسيط لحل قيود CORS.</div>
+</nav>
+
+<main id="app" role="main" aria-live="polite">
+  <!-- content generated by JS -->
+</main>
+
+<!-- device modal -->
+<div id="deviceModal" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3 class="center">قبل ما نبدأ — أنت تستخدم؟</h3>
+    <p class="center small">اختار نوع جهازك عشان اضبط الواجهة.</p>
+    <div style="display:flex; gap:12px; margin-top:12px;">
+      <button id="deviceDesktop" class="btn" style="flex:1">💻 كمبيوتر</button>
+      <button id="deviceMobile" class="btn" style="flex:1">📱 موبايل</button>
+    </div>
+  </div>
+</div>
+
+<!-- login modal (fake) -->
+<div id="loginModal" class="overlay hidden">
+  <div class="modal">
+    <h3 class="center">تسجيل دخول تجريبي</h3>
+    <p class="small center">الاسم يُخزن محليًا فقط لتجربة الحفظ.</p>
+    <input id="loginName" placeholder="اسمك" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.08)" />
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button id="doLogin" class="btn">دخول</button>
+      <button id="cancelLogin" class="btn ghost">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== Keys and initial sample data ====== */
+const KEYS = {
+  THEME: 's_of_m_theme',
+  DARK: 's_of_m_dark',
+  DEVICE: 's_of_m_device',
+  USER: 's_of_m_user',
+  FAV: 's_of_m_fav',
+  MY: 's_of_m_my',
+  WATCH: 's_of_m_watch'
+};
+
+const SAMPLE = [
+  {id:'m1', title:'ناروتو', author:'Masashi Kishimoto', desc:'قصة نينجا شاب يسعى ليصبح الأقوى.'},
+  {id:'m2', title:'ون بيس', author:'Eiichiro Oda', desc:'مغامرات لوفي وطاقمه.'},
+  {id:'m3', title:'هجوم العمالقة', author:'Hajime Isayama', desc:'صراع البشرية ضد العمالقة.'},
+  {id:'m4', title:'ديث نوت', author:'Tsugumi Ohba', desc:'قصة مفكرة تقتل من يُكتب فيها الاسم.'},
+  {id:'m5', title:'دراجون بول', author:'Akira Toriyama', desc:'معارك وأسطوريات.'}
+];
+
+/* ====== State ====== */
+let state = {
+  theme: null,
+  dark: false,
+  device: null,
+  user: null,
+  fav: [],
+  my: [],
+  watched: [],
+  mangas: []
+};
+
+/* ====== Utils ====== */
+function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+
+function contrast(hex){
+  if(!hex) return '#000';
+  hex = hex.replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const r=parseInt(hex.substr(0,2),16), g=parseInt(hex.substr(2,2),16), b=parseInt(hex.substr(4,2),16);
+  const brightness = (r*299 + g*587 + b*114) / 1000;
+  return brightness < 128 ? '#ffffff' : '#000000';
+}
+function lighten(hex, p){
+  hex = hex.replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const num = parseInt(hex,16);
+  let r = (num>>16) & 0xff, g = (num>>8) & 0xff, b = num & 0xff;
+  r = Math.min(255, Math.round(r + (255 - r)*p));
+  g = Math.min(255, Math.round(g + (255 - g)*p));
+  b = Math.min(255, Math.round(b + (255 - b)*p));
+  return '#' + ((1<<24) + (r<<16) + (g<<8) + b).toString(16).slice(1);
+}
+function svgPlaceholder(text,w=800,h=450){
+  const bg = '#f3f3f3';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='100%' height='100%' fill='${bg}'/><text x='50%' y='50%' font-size='36' dominant-baseline='middle' text-anchor='middle' font-family='Arial' fill='#777'>${text}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* ====== Init ====== */
+function init(){
+  // load saved
+  state.theme = load(KEYS.THEME) || null;
+  state.dark = !!load(KEYS.DARK);
+  state.device = load(KEYS.DEVICE) || null;
+  state.user = load(KEYS.USER) || null;
+  state.fav = load(KEYS.FAV) || [];
+  state.my = load(KEYS.MY) || [];
+  state.watched = load(KEYS.WATCH) || [];
+
+  // sample mangas with placeholder images
+  state.mangas = SAMPLE.map(m => ({ ...m, img: svgPlaceholder(m.title) }));
+
+  // wire events
+  document.getElementById('openSidebar').addEventListener('click', toggleSidebar);
+  document.getElementById('homeBtn').addEventListener('click', ()=>renderHome());
+  document.getElementById('colorPicker').addEventListener('input', (e)=>applyTheme(e.target.value, true));
+  document.getElementById('resetTheme').addEventListener('click', resetTheme);
+  document.getElementById('toggleDark').addEventListener('click', toggleDarkMode);
+
+  document.getElementById('deviceDesktop').addEventListener('click', ()=>setDevice('desktop', true));
+  document.getElementById('deviceMobile').addEventListener('click', ()=>setDevice('mobile', true));
+
+  document.getElementById('nav-login').addEventListener('click', ()=>{ if(state.user) { if(confirm('تسجيل الخروج؟')) logout(); } else openLogin(); });
+  document.getElementById('nav-mylist').addEventListener('click', ()=>{ renderMyList(); closeSidebar(); });
+  document.getElementById('nav-fav').addEventListener('click', ()=>{ renderFavorites(); closeSidebar(); });
+  document.getElementById('nav-watched').addEventListener('click', ()=>{ renderWatched(); closeSidebar(); });
+  document.getElementById('nav-clear').addEventListener('click', clearAllData);
+
+  document.getElementById('btnFetchManga').addEventListener('click', fetchMangaFromMangaDex);
+  document.getElementById('btnFetchExplain').addEventListener('click', ()=>alert('إذا فشل جلب المانجا، غالبًا بسبب قيود CORS. الحلّ: تشغيل خادم محلي (python -m http.server) أو استخدام CORS proxy أو تنفيذ جلب من السيرفر (backend).'));
+
+  document.getElementById('doLogin').addEventListener('click', doLogin);
+  document.getElementById('cancelLogin').addEventListener('click', closeLogin);
+
+  // apply theme/dark/device if saved
+  if(state.theme) applyTheme(state.theme, false);
+  applyDark(state.dark, false);
+  if(!state.device) showDeviceModal(); else applyDeviceClass(state.device);
+
+  updateLoginUI();
+  renderHome();
+  updateCounts();
+
+  // click outside sidebar closes it
+  window.addEventListener('click', (e)=>{ if(!e.target.closest('#sidebar') && !e.target.closest('#openSidebar')) closeSidebar(); });
+}
+
+/* ====== Theme & Dark Mode ====== */
+function applyTheme(hex, persist=true){
+  if(!hex) return;
+  state.theme = hex;
+  const text = contrast(hex);
+  // compute background for accents
+  const bgAccent = contrast(hex) === '#ffffff' ? lighten(hex, 0.92) : lighten(hex, 0.98);
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--text', text);
+  document.documentElement.style.setProperty('--bg', bgAccent);
+  document.documentElement.style.setProperty('--panel', bgAccent);
+  document.documentElement.style.setProperty('--card-bg', 'rgba(0,0,0,0.04)'); // consistent
+  document.getElementById('colorPicker').value = hex;
+  if(persist) save(KEYS.THEME, hex);
+}
+
+function resetTheme(){
+  state.theme = null;
+  save(KEYS.THEME, null);
+  document.documentElement.style.removeProperty('--accent');
+  document.documentElement.style.removeProperty('--text');
+  document.documentElement.style.removeProperty('--bg');
+  document.documentElement.style.removeProperty('--card-bg');
+  document.getElementById('colorPicker').value = '#222222';
+  renderHome();
+}
+
+function applyDark(flag, persist=true){
+  state.dark = !!flag;
+  if(state.dark) document.body.classList.add('dark'); else document.body.classList.remove('dark');
+  save(KEYS.DARK, state.dark);
+  // adjust icon
+  document.getElementById('toggleDark').textContent = state.dark ? '☀️' : '🌙';
+}
+function toggleDarkMode(){ applyDark(!state.dark); }
+
+/* ====== Device ====== */
+function showDeviceModal(){ document.getElementById('deviceModal').classList.remove('hidden'); }
+function hideDeviceModal(){ document.getElementById('deviceModal').classList.add('hidden'); }
+function setDevice(d, persist=true){ state.device = d; if(persist) save(KEYS.DEVICE, d); applyDeviceClass(d); hideDeviceModal(); renderHome(); }
+function applyDeviceClass(d){ if(d === 'mobile') document.body.classList.add('mobile-mode'); else document.body.classList.remove('mobile-mode'); }
+
+/* ====== Sidebar ====== */
+function toggleSidebar(){ const sb = document.getElementById('sidebar'); const open = sb.classList.toggle('open'); sb.setAttribute('aria-hidden', !open); }
+function closeSidebar(){ const sb = document.getElementById('sidebar'); sb.classList.remove('open'); sb.setAttribute('aria-hidden', 'true'); }
+
+/* ====== Login (fake) ====== */
+function openLogin(){ document.getElementById('loginModal').classList.remove('hidden'); document.getElementById('loginName').value = state.user || ''; }
+function closeLogin(){ document.getElementById('loginModal').classList.add('hidden'); }
+function doLogin(){ const name = document.getElementById('loginName').value.trim(); if(!name){ alert('اكتب اسم صحيح'); return; } state.user = name; save(KEYS.USER, name); updateLoginUI(); closeLogin(); alert('تم تسجيل الدخول باسم: ' + name); }
+function logout(){ state.user = null; save(KEYS.USER, null); updateLoginUI(); renderHome(); }
+function updateLoginUI(){
+  const nav = document.getElementById('nav-login');
+  if(state.user){ nav.innerHTML = `<span>🔑 ${state.user}</span><small class="small">اضغط للخروج</small>`; nav.onclick = ()=>{ if(confirm('تسجيل الخروج؟')) logout(); }; }
+  else { nav.innerHTML = `<span id="nav-login-text">🔑 تسجيل دخول</span><small id="loginStatus" class="small">(لم تُسجل بعد)</small>`; nav.onclick = openLogin; }
+}
+
+/* ====== Render SPA ====== */
+function renderHome(){
+  closeSidebar();
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <h2>مرحبًا في Sword of Manga</h2>
+        <p class="small">موقع عرض المانجا — جرب زر "جلب مانجا" لعرض عناوين حقيقية من MangaDex (إن أمكن).</p>
+        <div style="margin-top:12px" class="controls">
+          <button class="btn" onclick="renderAll()">تصفح المانجات</button>
+          <button class="btn ghost" onclick="renderFavorites()">المفضلة (${state.fav.length})</button>
+          <button class="btn ghost" onclick="renderMyList()">الخاصة بي (${state.my.length})</button>
+        </div>
+      </div>
+      <div style="min-width:200px; text-align:center">
+        <img src="${svgPlaceholder('Sword of Manga',420,220)}" alt="Sword of Manga" style="width:240px;border-radius:10px" />
+      </div>
+    </section>
+
+    <h3 style="margin-top:18px">مانجات متاحة الآن</h3>
+    <div class="manga-grid" id="grid">
+      ${state.mangas.map(m => `
+        <div class="card" onclick="renderDetail('${m.id}')">
+          <img src="${m.img}" alt="${m.title}" />
+          <div><strong>${m.title}</strong><div class="meta">${m.author}</div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  updateCounts();
+}
+
+function renderAll(){
+  closeSidebar();
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>كل المانجات</h2>
+      <div><button class="btn ghost" onclick="renderHome()">العودة للرئيسية</button></div>
+    </div>
+    <div class="manga-grid">
+      ${state.mangas.map(m => `
+        <div class="card">
+          <img src="${m.img}" alt="${m.title}" />
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>${m.title}</strong><div class="meta">${m.author}</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn" onclick="renderDetail('${m.id}')">عرض</button>
+              <button class="btn ghost" onclick="event.stopPropagation(); toggleFav('${m.id}'); renderAll();">${state.fav.includes(m.id)?'إزالة':'مفضلة'}</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderDetail(id){
+  closeSidebar();
+  const m = state.mangas.find(x=>x.id===id);
+  if(!m) return renderHome();
+  const isFav = state.fav.includes(id), inMy = state.my.includes(id), isWatched = state.watched.includes(id);
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>${escapeHtml(m.title)}</h2>
+      <div><button class="btn ghost" onclick="renderHome()">العودة للرئيسية</button></div>
+    </div>
+    <div class="detail">
+      <div><img src="${m.img}" alt="${escapeHtml(m.title)}" /></div>
+      <div>
+        <h2>${escapeHtml(m.title)}</h2>
+        <p class="meta">المؤلف: ${escapeHtml(m.author || '')}</p>
+        <p style="margin-top:12px">${escapeHtml(m.desc || '')}</p>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn" id="favBtn">${isFav? 'إزالة من المفضلة' : 'إضافة للمفضلة'}</button>
+          <button class="btn ghost" id="myBtn">${inMy? 'حذف من الخاصة' : 'إضافة إلى الخاصة'}</button>
+          <button class="btn" id="watchedBtn">${isWatched? 'حذف من المشاهدات' : 'وضع كمشاهدة'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('favBtn').addEventListener('click', ()=>{ toggleFav(id); renderDetail(id); });
+  document.getElementById('myBtn').addEventListener('click', ()=>{ toggleMy(id); renderDetail(id); });
+  document.getElementById('watchedBtn').addEventListener('click', ()=>{ toggleWatched(id); renderDetail(id); });
+  updateCounts();
+}
+
+function renderFavorites(){ closeSidebar(); const favs = state.fav.map(id => state.mangas.find(m=>m.id===id)).filter(Boolean);
+  const app = document.getElementById('app'); app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>المفضلة (${favs.length})</h2><div><button class="btn ghost" onclick="renderHome()">العودة للرئيسية</button></div></div><div style="margin-top:12px;">${favs.length === 0 ? '<div class="small">لا توجد مانجات في المفضلة بعد.</div>' : '<div class="manga-grid">'+favs.map(m=>`<div class="card"><img src="${m.img}" /><div><strong>${m.title}</strong><div class="meta">${m.author}</div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="renderDetail(\\'${m.id}\\')">عرض</button><button class="btn ghost" onclick="event.stopPropagation(); toggleFav(\\'${m.id}\\'); renderFavorites();">حذف</button></div></div>`).join('')+'</div>'}</div>`; }
+
+function renderMyList(){ closeSidebar(); const list = state.my.map(id=>state.mangas.find(m=>m.id===id)).filter(Boolean); const app = document.getElementById('app'); app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>الخاصة بي (${list.length})</h2><div><button class="btn ghost" onclick="renderHome()">العودة للرئيسية</button></div></div><div style="margin-top:12px;">${list.length === 0 ? '<div class="small">الخاصة بي فارغة.</div>' : '<div class="manga-grid">'+list.map(m=>`<div class="card"><img src="${m.img}" /><div><strong>${m.title}</strong><div class="meta">${m.author}</div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="renderDetail(\\'${m.id}\\')">عرض</button><button class="btn ghost" onclick="event.stopPropagation(); toggleMy(\\'${m.id}\\'); renderMyList();">حذف</button></div></div>`).join('')+'</div>'}</div>`; }
+
+function renderWatched(){ closeSidebar(); const arr = state.watched.map(id=>state.mangas.find(m=>m.id===id)).filter(Boolean); const app = document.getElementById('app'); app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>تم مشاهدتها (${arr.length})</h2><div><button class="btn ghost" onclick="renderHome()">العودة للرئيسية</button></div></div><div style="margin-top:12px;">${arr.length === 0 ? '<div class="small">لم تشاهد أي مانجا بعد.</div>' : '<div class="manga-grid">'+arr.map(m=>`<div class="card"><img src="${m.img}" /><div><strong>${m.title}</strong><div class="meta">${m.author}</div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" onclick="renderDetail(\\'${m.id}\\')">عرض</button><button class="btn ghost" onclick="event.stopPropagation(); toggleWatched(\\'${m.id}\\'); renderWatched();">حذف</button></div></div>`).join('')+'</div>'}</div>`; }
+
+/* ====== state ops ====== */
+function toggleFav(id){ const i = state.fav.indexOf(id); if(i===-1) state.fav.push(id); else state.fav.splice(i,1); save(KEYS.FAV, state.fav); updateCounts(); }
+function toggleMy(id){ const i = state.my.indexOf(id); if(i===-1) state.my.push(id); else state.my.splice(i,1); save(KEYS.MY, state.my); updateCounts(); }
+function toggleWatched(id){ const i = state.watched.indexOf(id); if(i===-1) state.watched.push(id); else state.watched.splice(i,1); save(KEYS.WATCH, state.watched); updateCounts(); }
+
+function updateCounts(){ document.getElementById('countFav').textContent = `(${state.fav.length})`; document.getElementById('countMy').textContent = `(${state.my.length})`; document.getElementById('countWatched').textContent = `(${state.watched.length})`; updateLoginUI(); }
+
+function clearAllData(){ if(!confirm('مسح المفضلات، الخاصة والمشاهدات؟')) return; state.fav=[]; state.my=[]; state.watched=[]; save(KEYS.FAV,state.fav); save(KEYS.MY,state.my); save(KEYS.WATCH,state.watched); alert('تم مسح البيانات.'); renderHome(); }
+
+/* ====== Fetch from MangaDex (example) ======
+   Uses MangaDex public API to search popular manga and load cover art.
+   If CORS blocks the request you'll see an error: use a local server or proxy.
+   MangaDex API docs/reference: https://api.mangadex.org and dev blog. :contentReference[oaicite:4]{index=4}
+=========================================== */
+async function fetchMangaFromMangaDex(){
+  const app = document.getElementById('app');
+  app.innerHTML = `<h2>جاري جلب مانجا من MangaDex...</h2><p class="small">إذا ظهرت رسالة خطأ: قد يكون السبب CORS — شوف أسفل الصفحة الحلول.</p>`;
+  try{
+    // Example: get a list of popular manga (limit 12), include cover_art relationship
+    const url = 'https://api.mangadex.org/manga?limit=12&order[followedCount]=desc&includes[]=cover_art';
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const js = await res.json();
+    // build local list with cover urls if available
+    const mangas = js.data.map(item => {
+      const id = item.id;
+      const titleObj = item.attributes?.title || {};
+      const title = titleObj.en || Object.values(titleObj)[0] || 'بدون عنوان';
+      const authorRel = (item.relationships||[]).find(r=>r.type==='author');
+      const author = authorRel?.attributes?.name || '';
+      // find cover art relationship (from included, but API returns included inside each manga? we requested includes, cover filename is inside relationships)
+      let coverFilename = null;
+      // relationships may include cover_art inside item.relationships
+      const coverRel = (item.relationships||[]).find(r => r.type === 'cover_art');
+      if(coverRel && coverRel.attributes && coverRel.attributes.fileName) coverFilename = coverRel.attributes.fileName;
+      // fallback: try to find in js.included (not always present in this endpoint response)
+      // build cover URL if filename exists
+      const coverUrl = coverFilename ? `https://uploads.mangadex.org/covers/${id}/${coverFilename}` : null;
+      return { id, title, author, coverUrl };
+    });
+    // if we have coverUrl, use it; otherwise placeholder
+    state.mangas = mangas.map(m => ({ id:m.id, title:m.title, author:m.author, img: m.coverUrl || svgPlaceholder(m.title), desc: '' }));
+    renderAll();
+  }catch(err){
+    console.error(err);
+    app.innerHTML = `<h2>فشل في جلب المانجا</h2><p class="small">الخطأ: ${escapeHtml(err.message || err)}</p>
+      <p class="small">احتمال سبب الفشل: قيود CORS تمنع المتصفح من الوصول مباشرةً إلى API. الحلول: تشغيل خادم محلي (python -m http.server) أو استخدام CORS proxy أو تنفيذ جلب من الخادم (backend).</p>`;
+  }
+}
+
+/* ====== small helpers ====== */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
+
+/* ===== start ====== */
+init();
+
+</script>
+</body>
+</html>
